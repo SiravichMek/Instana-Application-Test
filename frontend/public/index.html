@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Instana Observability Demo Application" />
+    <title>Instana Demo - E-Commerce Platform</title>
+    
+    <!-- Instana EUM Script - Replace with your actual configuration -->
+    <script>
+      (function(s,t,a,n){s[t]||(s[t]=a,n=s[a]=function(){n.q.push(arguments)},
+      n.q=[],n.v=2,n.l=1*new Date)})(window,"InstanaEumObject","ineum");
+      
+      ineum('reportingUrl', 'https://eum-orange-saas.instana.io'); // Replace with your Instana backend URL
+      ineum('key', 'GQt3uEiEQJmuRnk1Qq5WNw'); // Replace with your EUM key
+      ineum('trackSessions');
+      ineum('page', window.location.pathname);
+    </script>
+    <script async crossorigin="anonymous" src="https://eum.instana.io/1.8.1/eum.min.js"
+    integrity="sha384-qFzHZ5BC7HOPEBSYkbYSv+DBWrG34P1QW9mIaCR41db6yOJNYmH4antW6KLkc6v1"></script>
+    <!-- End Instana EUM Script -->
+    
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+          'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      code {
+        font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,0 +1,157 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: ecommerce-postgres
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - instana-demo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Instana Agent (Single agent for all services)
+  # instana-agent:
+  #   image: icr.io/instana/agent:latest
+  #   container_name: instana-agent
+  #   pid: "host"
+  #   privileged: true
+  #   volumes:
+  #     - /var/run:/var/run
+  #     - /run:/run
+  #     - /dev:/dev:ro
+  #     - /sys:/sys:ro
+  #     - /var/log:/var/log:ro
+  #   environment:
+  #     INSTANA_AGENT_KEY: "${INSTANA_AGENT_KEY}"
+  #     INSTANA_AGENT_ENDPOINT: "${INSTANA_AGENT_ENDPOINT}"
+  #     INSTANA_AGENT_ENDPOINT_PORT: "${INSTANA_AGENT_ENDPOINT_PORT:-443}"
+  #     INSTANA_AGENT_ZONE: "demo-zone"
+  #     INSTANA_AGENT_TAGS: "env=demo,app=ecommerce"
+  #   networks:
+  #     - instana-demo-network
+  #   depends_on:
+  #     - postgres
+
+  # Order Service (Node.js)
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    environment:
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ecommerce
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      INVENTORY_SERVICE_URL: http://inventory-service:8000
+    ports:
+      - "3001:3001"
+    networks:
+      - instana-demo-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # instana-agent:
+      #   condition: service_started
+    restart: unless-stopped
+
+  # Inventory Service (Python FastAPI)
+  inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
+    container_name: inventory-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ecommerce
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "8000:8000"
+    networks:
+      - instana-demo-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # instana-agent:
+      #   condition: service_started
+    restart: unless-stopped
+
+  # API Gateway (Node.js Express)
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    environment:
+      PORT: 3000
+      ORDER_SERVICE_URL: http://order-service:3001
+      INVENTORY_SERVICE_URL: http://inventory-service:8000
+    ports:
+      - "3000:3000"
+    networks:
+      - instana-demo-network
+    depends_on:
+      - order-service
+      - inventory-service
+      # - instana-agent
+    restart: unless-stopped
+
+  # Frontend (React)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "80:80"
+    networks:
+      - instana-demo-network
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+  # Load Generator (k6)
+  load-generator:
+    build:
+      context: ./load-generator
+      dockerfile: Dockerfile
+    container_name: load-generator
+    environment:
+      TARGET_URL: http://api-gateway:3000
+      FRONTEND_URL: http://frontend:80
+    networks:
+      - instana-demo-network
+    depends_on:
+      - api-gateway
+      - frontend
+    profiles:
+      - load-test
+    restart: "no"
+
+networks:
+  instana-demo-network:
+    driver: bridge
+    name: instana-demo-network
+
+volumes:
+  postgres-data:
+    name: ecommerce-postgres-data
+
+# Made with Bob
